@@ -109,6 +109,12 @@ select,
   border-color: transparent;
 }
 
+.export-mobile {
+  display: none;
+  font-size: 18px;
+  line-height: 1;
+}
+
 .schedule-strip {
   display: flex;
   justify-content: space-between;
@@ -169,14 +175,51 @@ select,
   background: var(--warning);
 }
 
+.week-nav {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding: 0 2px;
+}
+
+.week-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.week-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.week-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.day-hidden {
+  display: none !important;
+}
+
 .matrix-wrap {
-  overflow-x: auto;
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 10px;
+  padding: 8px 8px 0;
 }
 
 .leave-matrix {
-  width: max-content;
+  width: 100%;
+  table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
 }
@@ -187,6 +230,15 @@ select,
   padding: 6px 4px;
   text-align: center;
   min-width: 31px;
+}
+
+.leave-matrix thead .day-col {
+  padding-top: 2px;
+  padding-bottom: 12px;
+}
+
+.leave-matrix thead .employee-col {
+  padding-bottom: 12px !important;
 }
 
 .leave-matrix th {
@@ -216,7 +268,8 @@ select,
 }
 
 .employee-col {
-  min-width: 280px !important;
+  width: 300px;
+  min-width: 300px !important;
   text-align: left !important;
   padding-left: 10px !important;
   text-transform: uppercase;
@@ -226,7 +279,8 @@ select,
 }
 
 .employee-cell {
-  min-width: 280px;
+  width: 300px;
+  min-width: 300px;
   text-align: left !important;
   display: flex;
   align-items: center;
@@ -307,6 +361,37 @@ select,
   margin: 0;
   font-size: 12px;
   color: var(--muted);
+}
+
+.kpi-label-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kpi-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.kpi-icon-total {
+  color: #4f46e5;
+  background: #e9edff;
+}
+
+.kpi-icon-pending {
+  color: #c57e00;
+  background: #fff1cf;
+}
+
+.kpi-icon-success {
+  color: #0b7a45;
+  background: #dff7ea;
 }
 
 .kpi-value {
@@ -402,6 +487,34 @@ h2 {
 
   .toolbar-actions {
     flex-wrap: wrap;
+  }
+
+  .week-nav {
+    display: flex;
+  }
+
+  .employee-col,
+  .employee-cell {
+    width: 180px;
+    min-width: 180px !important;
+  }
+
+  .day-col {
+    width: 26px;
+  }
+
+  .export-desktop {
+    display: none;
+  }
+
+  .export-mobile {
+    display: inline;
+  }
+
+  .export-btn {
+    width: 40px;
+    justify-content: center;
+    padding: 0;
   }
 
   .kpi-grid {

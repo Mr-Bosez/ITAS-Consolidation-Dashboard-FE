@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Leave Sync Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
 </head>
 <body>
@@ -21,7 +22,10 @@
             </select>
             <button id="syncAllBtn" class="btn btn-green">Sync All</button>
             <button id="syncSelectedBtn" class="btn btn-outline">Sync Selected</button>
-            <a class="btn btn-blue" href="{{ url_for('dashboard.api_export') }}">Export Report</a>
+            <a class="btn btn-blue export-btn" href="{{ url_for('dashboard.api_export') }}" aria-label="Download report">
+                <span class="export-desktop">Export Report</span>
+                <span class="export-mobile" aria-hidden="true">&#8681;</span>
+            </a>
         </div>
     </header>
 
@@ -44,6 +48,12 @@
             <span>Leave Applied</span>
         </div>
 
+        <div class="week-nav" id="weekNav" aria-label="Week navigation">
+            <button id="weekPrev" class="week-btn" type="button" aria-label="Previous week">&lt;</button>
+            <p id="weekLabel" class="week-label"></p>
+            <button id="weekNext" class="week-btn" type="button" aria-label="Next week">&gt;</button>
+        </div>
+
         <div class="matrix-wrap">
             <table class="leave-matrix">
                 <thead>
@@ -53,7 +63,7 @@
                         <span>Employee Details</span>
                     </th>
                     {% for day in state.days %}
-                    <th class="day-col">
+                    <th class="day-col" data-day-index="{{ loop.index0 }}">
                         <span class="day-num">{{ day.day }}</span>
                         <span class="day-week">{{ day.weekday }}</span>
                     </th>
@@ -72,7 +82,7 @@
                         </div>
                     </td>
                     {% for day in state.days %}
-                    <td>
+                    <td data-day-index="{{ loop.index0 }}">
                         <div class="cell {% if day.day in employee.leave_days %}filled{% endif %}"></div>
                     </td>
                     {% endfor %}
@@ -87,15 +97,24 @@
 
     <section class="kpi-grid">
         <article class="kpi-card kpi-total">
-            <p class="kpi-label">Total Leaves This Month</p>
+            <p class="kpi-label kpi-label-row">
+                <span class="kpi-icon kpi-icon-total" aria-hidden="true"><i class="fa-solid fa-calendar-days"></i></span>
+                <span>Total Leaves This Month</span>
+            </p>
             <p id="kpiTotal" class="kpi-value">{{ state.summary.total_leaves }}</p>
         </article>
         <article class="kpi-card kpi-pending">
-            <p class="kpi-label">Pending Sync</p>
+            <p class="kpi-label kpi-label-row">
+                <span class="kpi-icon kpi-icon-pending" aria-hidden="true"><i class="fa-solid fa-arrows-rotate"></i></span>
+                <span>Pending Sync</span>
+            </p>
             <p id="kpiPending" class="kpi-value">{{ state.summary.pending_sync }} records</p>
         </article>
         <article class="kpi-card kpi-success">
-            <p class="kpi-label">Sync Success Rate</p>
+            <p class="kpi-label kpi-label-row">
+                <span class="kpi-icon kpi-icon-success" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+                <span>Sync Success Rate</span>
+            </p>
             <p id="kpiSuccess" class="kpi-value">{{ state.summary.success_rate }}%</p>
         </article>
     </section>

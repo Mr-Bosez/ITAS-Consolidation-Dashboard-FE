@@ -9,6 +9,16 @@
   const monthSelect = document.getElementById("monthSelect");
   const runTimeSelect = document.getElementById("runTimeSelect");
   const scheduleToggle = document.getElementById("scheduleToggle");
+  const weekNav = document.getElementById("weekNav");
+  const weekPrev = document.getElementById("weekPrev");
+  const weekNext = document.getElementById("weekNext");
+  const weekLabel = document.getElementById("weekLabel");
+  const dayHeaders = Array.from(document.querySelectorAll(".day-col"));
+  const dayCells = Array.from(document.querySelectorAll("td[data-day-index]"));
+  const compactQuery = window.matchMedia("(max-width: 1040px)");
+
+  const weekSize = 7;
+  let weekStart = 0;
 
   function getEmployeeIdFromRowCheck(check) {
     return check.closest("tr")?.dataset.employeeId || "";
@@ -45,6 +55,58 @@
         <td>${row.duration}</td>
       `;
       body.appendChild(tr);
+    }
+  }
+
+  function updateWeekLabel() {
+    if (!weekLabel || dayHeaders.length === 0) {
+      return;
+    }
+    const last = Math.min(weekStart + weekSize - 1, dayHeaders.length - 1);
+    const startDay = dayHeaders[weekStart].querySelector(".day-num")?.textContent || "";
+    const endDay = dayHeaders[last].querySelector(".day-num")?.textContent || "";
+    const monthText = monthSelect.options[monthSelect.selectedIndex].text;
+    weekLabel.textContent = `${monthText} (${startDay}-${endDay})`;
+  }
+
+  function applyWeekVisibility() {
+    const compact = compactQuery.matches;
+    if (weekNav) {
+      weekNav.style.display = compact ? "flex" : "none";
+    }
+
+    dayHeaders.forEach((th, index) => {
+      const inWeek = index >= weekStart && index < weekStart + weekSize;
+      th.classList.toggle("day-hidden", compact && !inWeek);
+    });
+
+    dayCells.forEach((td) => {
+      const index = Number(td.dataset.dayIndex);
+      const inWeek = index >= weekStart && index < weekStart + weekSize;
+      td.classList.toggle("day-hidden", compact && !inWeek);
+    });
+
+    if (weekPrev) {
+      weekPrev.disabled = weekStart === 0;
+    }
+    if (weekNext) {
+      weekNext.disabled = weekStart + weekSize >= dayHeaders.length;
+    }
+
+    updateWeekLabel();
+  }
+
+  function nextWeek() {
+    if (weekStart + weekSize < dayHeaders.length) {
+      weekStart = Math.min(weekStart + weekSize, Math.max(0, dayHeaders.length - weekSize));
+      applyWeekVisibility();
+    }
+  }
+
+  function prevWeek() {
+    if (weekStart > 0) {
+      weekStart = Math.max(0, weekStart - weekSize);
+      applyWeekVisibility();
     }
   }
 
@@ -144,6 +206,14 @@
     }
   });
 
+  if (weekPrev) {
+    weekPrev.addEventListener("click", prevWeek);
+  }
+  if (weekNext) {
+    weekNext.addEventListener("click", nextWeek);
+  }
+  compactQuery.addEventListener("change", applyWeekVisibility);
+
   async function pollState() {
     try {
       const response = await fetch("/api/dashboard-state");
@@ -160,4 +230,5 @@
 
   window.setInterval(pollState, 30000);
   syncSelectedButtonState();
+  applyWeekVisibility();
 })();
