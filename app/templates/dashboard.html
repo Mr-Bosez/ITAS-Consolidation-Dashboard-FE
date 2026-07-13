@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Leave Sync Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+</head>
+<body>
+<div class="page-shell">
+    <header class="toolbar-card">
+        <div class="title-group">
+            <span class="title-icon">&#128197;</span>
+            <h1>Leave Sync Dashboard</h1>
+        </div>
+        <div class="toolbar-actions">
+            <select id="monthSelect" aria-label="Month selector">
+                <option value="2026-08" {% if state.month == '2026-08' %}selected{% endif %}>August 2026</option>
+                <option value="2026-07" {% if state.month == '2026-07' %}selected{% endif %}>July 2026</option>
+                <option value="2026-09" {% if state.month == '2026-09' %}selected{% endif %}>September 2026</option>
+            </select>
+            <button id="syncAllBtn" class="btn btn-green">Sync All</button>
+            <button id="syncSelectedBtn" class="btn btn-outline">Sync Selected</button>
+            <a class="btn btn-blue" href="{{ url_for('dashboard.api_export') }}">Export Report</a>
+        </div>
+    </header>
+
+    <section class="schedule-strip card">
+        <div class="schedule-left">
+            <select id="runTimeSelect" aria-label="Run time selector">
+                <option {% if state.schedule.time == '02:00 AM' %}selected{% endif %}>02:00 AM</option>
+                <option {% if state.schedule.time == '03:00 AM' %}selected{% endif %}>03:00 AM</option>
+                <option {% if state.schedule.time == '04:00 AM' %}selected{% endif %}>04:00 AM</option>
+            </select>
+            <span class="runs-daily">Runs daily at</span>
+            <button id="scheduleToggle" class="pill {% if state.schedule.active %}active{% endif %}">{{ 'Active' if state.schedule.active else 'Paused' }}</button>
+        </div>
+        <p class="schedule-note">Auto-syncs leave data from both applications every day.</p>
+    </section>
+
+    <section class="card matrix-card">
+        <div class="legend-row">
+            <span class="legend-dot"></span>
+            <span>Leave Applied</span>
+        </div>
+
+        <div class="matrix-wrap">
+            <table class="leave-matrix">
+                <thead>
+                <tr>
+                    <th class="employee-col sticky-col">
+                        <input id="selectAll" type="checkbox" aria-label="Select all employees">
+                        <span>Employee Details</span>
+                    </th>
+                    {% for day in state.days %}
+                    <th class="day-col">
+                        <span class="day-num">{{ day.day }}</span>
+                        <span class="day-week">{{ day.weekday }}</span>
+                    </th>
+                    {% endfor %}
+                </tr>
+                </thead>
+                <tbody>
+                {% for employee in state.employees %}
+                <tr data-employee-id="{{ employee.employee_id }}">
+                    <td class="employee-cell sticky-col">
+                        <input class="row-check" type="checkbox" aria-label="Select {{ employee.name }}">
+                        <div class="avatar" style="--avatar-color: {{ employee.avatar_color }}">{{ employee.name[0] }}</div>
+                        <div>
+                            <p class="employee-name">{{ employee.name }}</p>
+                            <p class="employee-code">{{ employee.code }}</p>
+                        </div>
+                    </td>
+                    {% for day in state.days %}
+                    <td>
+                        <div class="cell {% if day.day in employee.leave_days %}filled{% endif %}"></div>
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <p class="matrix-foot">Showing {{ state.employee_visible }} of {{ state.employee_total }} employees</p>
+    </section>
+
+    <section class="kpi-grid">
+        <article class="kpi-card kpi-total">
+            <p class="kpi-label">Total Leaves This Month</p>
+            <p id="kpiTotal" class="kpi-value">{{ state.summary.total_leaves }}</p>
+        </article>
+        <article class="kpi-card kpi-pending">
+            <p class="kpi-label">Pending Sync</p>
+            <p id="kpiPending" class="kpi-value">{{ state.summary.pending_sync }} records</p>
+        </article>
+        <article class="kpi-card kpi-success">
+            <p class="kpi-label">Sync Success Rate</p>
+            <p id="kpiSuccess" class="kpi-value">{{ state.summary.success_rate }}%</p>
+        </article>
+    </section>
+
+    <section class="card history-card">
+        <h2>Sync History</h2>
+        <table class="history-table">
+            <thead>
+            <tr>
+                <th>Date &amp; Time</th>
+                <th>Status</th>
+                <th>Records Synced</th>
+                <th>Duration</th>
+            </tr>
+            </thead>
+            <tbody id="syncHistoryBody">
+            {% for row in state.sync_history %}
+            <tr>
+                <td>{{ row.date_time }}</td>
+                <td><span class="status-pill {{ row.status | lower }}">{{ row.status }}</span></td>
+                <td>{{ row.records_synced }}</td>
+                <td>{{ row.duration }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <div id="toastArea" class="toast-area" aria-live="polite"></div>
+</div>
+<script>
+    window.__DASHBOARD_STATE__ = {{ state | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
