@@ -22,6 +22,9 @@ def test_sync_all_endpoint_returns_state() -> None:
     assert payload["ok"] is True
     assert "state" in payload
     assert "summary" in payload["state"]
+    assert payload["email_notification"]["show_popup"] is True
+    assert payload["email_notification"]["template_name"] == "leave-sync-update"
+    assert payload["email_notification"]["delivery_status"] == "prepared"
 
 
 def test_sync_selected_endpoint_returns_result() -> None:
@@ -33,6 +36,19 @@ def test_sync_selected_endpoint_returns_result() -> None:
     payload = response.get_json()
     assert payload["ok"] is True
     assert payload["result"]["employees_touched"] >= 1
+    assert payload["email_notification"]["show_popup"] is True
+    assert payload["email_notification"]["recipient_count"] >= 1
+
+
+def test_sync_selected_requires_selected_rows() -> None:
+    client = _client()
+    response = client.post("/api/sync/selected", json={"employee_ids": []})
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["ok"] is True
+    assert payload["result"]["employees_touched"] == 0
+    assert payload["email_notification"]["sent"] is False
+    assert payload["email_notification"]["reason"] == "no_selection"
 
 
 def test_schedule_update_endpoint() -> None:
@@ -45,6 +61,49 @@ def test_schedule_update_endpoint() -> None:
     assert payload["ok"] is True
     assert payload["state"]["schedule"]["time"] == "03:00 AM"
     assert payload["state"]["schedule"]["active"] is False
+
+
+def test_notification_update_saves_smtp_configuration() -> None:
+    client = _client()
+    response = client.post(
+        "/api/notifications/update",
+        json={
+            "recipients_value": "Admin@ups.com,lead@ups.com",
+            "smtp_from_email": "Admin@ups.com",
+            "smtp_host": "smtp.office365.com",
+            "smtp_port": "587",
+            "smtp_username": "Admin@ups.com",
+            "smtp_password": "demo-secret",
+            "smtp_use_tls": True,
+        },
+    )
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["ok"] is True
+    assert payload["state"]["notifications"]["recipients_value"] == "Admin@ups.com,lead@ups.com"
+    assert payload["state"]["notifications"]["smtp"]["host"] == "smtp.office365.com"
+    assert payload["state"]["notifications"]["smtp"]["from_email"] == "Admin@ups.com"
+
+
+def test_sync_all_simulates_email_send_when_smtp_is_configured_in_testing() -> None:
+    client = _client()
+    client.post(
+        "/api/notifications/update",
+        json={
+            "recipients_value": "Admin@ups.com",
+            "smtp_from_email": "Admin@ups.com",
+            "smtp_host": "smtp.office365.com",
+            "smtp_port": "587",
+            "smtp_username": "Admin@ups.com",
+            "smtp_password": "demo-secret",
+            "smtp_use_tls": True,
+        },
+    )
+    response = client.post("/api/sync/all", json={})
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["email_notification"]["sent"] is True
+    assert payload["email_notification"]["delivery_status"] == "simulated"
 
 
 def test_export_endpoint_returns_csv() -> None:
@@ -116,6 +175,50 @@ def test_search_suggestions_endpoint_returns_matches() -> None:
     payload = response.get_json()
     assert payload["ok"] is True
     assert len(payload["suggestions"]) >= 1
+
+
+def test_filter_endpoint_supports_selected_suggestion_format() -> None:
+    client = _client()
+    response = client.post(
+        "/api/dashboard/filter",
+        json={
+            "year": 2026,
+            "month_value": "08",
+            "search": "Sarah Jenkins (EMP-002)",
+            "environment": "PROD",
+        },
+    )
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["ok"] is True
+    assert payload["state"]["employee_visible"] == 1
+
+
+def test_filter_endpoint_clear_search_resets_results() -> None:
+    client = _client()
+    client.post(
+        "/api/dashboard/filter",
+        json={
+            "year": 2026,
+            "month_value": "08",
+            "search": "EMP-002",
+            "environment": "PROD",
+        },
+    )
+    response = client.post(
+        "/api/dashboard/filter",
+        json={
+            "year": 2026,
+            "month_value": "08",
+            "search": "",
+            "environment": "PROD",
+        },
+    )
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["ok"] is True
+    assert payload["state"]["search_term"] == ""
+    assert payload["state"]["employee_visible"] == payload["state"]["employee_total"]
 
 
 def test_connection_test_endpoint_is_deterministic_by_environment() -> None:
