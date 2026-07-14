@@ -203,7 +203,7 @@ class DashboardStore:
                 "filters": dict(self._filters),
                 "search_term": self._search_term,
                 "notifications": deepcopy(self._notifications),
-                "employees": [asdict(employee) for employee in loaded_employees],
+                "employees": employee_payload,
                 "summary": dict(self._summary),
                 "sync_history": list(self._sync_history),
                 "employee_total": len(self._employees),
