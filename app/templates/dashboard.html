@@ -40,11 +40,6 @@
     <section class="card env-card">
         <div class="section-header">
             <h2>Environment Connections</h2>
-            <div class="env-mode-switch" role="tablist" aria-label="Environment mode">
-                {% for mode in state.environment_modes %}
-                <button class="mode-pill {% if state.active_environment == mode %}is-active{% endif %}" data-environment="{{ mode }}">{{ mode }}</button>
-                {% endfor %}
-            </div>
         </div>
 
         <div class="env-panels">
@@ -54,7 +49,6 @@
                         <p class="env-title"><i class="fa-solid fa-database"></i> {{ state.environment_connections.eleave.title }}</p>
                         <p class="env-subtitle">{{ state.environment_connections.eleave.subtitle }}</p>
                     </div>
-                    <span class="connection-badge"><span class="status-dot"></span>{{ state.environment_connections.eleave.status }}</span>
                 </div>
                 <dl class="connection-details">
                     <div><dt>Database</dt><dd>{{ state.environment_connections.eleave.database }}</dd></div>
@@ -75,7 +69,6 @@
                         <p class="env-title"><i class="fa-solid fa-database"></i> {{ state.environment_connections.itas.title }}</p>
                         <p class="env-subtitle">{{ state.environment_connections.itas.subtitle }}</p>
                     </div>
-                    <span class="connection-badge"><span class="status-dot"></span>{{ state.environment_connections.itas.status }}</span>
                 </div>
                 <dl class="connection-details">
                     <div><dt>Database</dt><dd>{{ state.environment_connections.itas.database }}</dd></div>
@@ -89,7 +82,7 @@
 
         <div class="env-footer">
             <p>{{ state.environment_connections.selected_label }}</p>
-            <button id="testConnectionBtn" class="btn btn-ghost btn-small"><i class="fa-solid fa-arrows-rotate"></i> Test Connection</button>
+            <p style="font-size: 12px; color: #6b7280;">Using JSON fallback data source while database is unavailable.</p>
         </div>
     </section>
 
@@ -138,7 +131,7 @@
                         <span>Employee Details</span>
                     </th>
                     {% for day in state.days %}
-                    <th class="day-col" data-day-index="{{ loop.index0 }}">
+                    <th class="day-col {% if day.weekday == 'Sat' %}saturday-col{% elif day.weekday == 'Sun' %}sunday-col{% endif %}" data-day-index="{{ loop.index0 }}">
                         <span class="day-num">{{ day.day }}</span>
                         <span class="day-week">{{ day.weekday }}</span>
                     </th>
@@ -157,7 +150,7 @@
                         </div>
                     </td>
                     {% for day in state.days %}
-                    <td data-day-index="{{ loop.index0 }}">
+                    <td class="{% if day.weekday == 'Sat' %}saturday-col{% elif day.weekday == 'Sun' %}sunday-col{% endif %}" data-day-index="{{ loop.index0 }}">
                         <div class="cell {% if day.day in employee.leave_days %}filled{% endif %}"></div>
                     </td>
                     {% endfor %}

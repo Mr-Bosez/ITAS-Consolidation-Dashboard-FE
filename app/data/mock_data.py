@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, asdict
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+import json
+from pathlib import Path
 from threading import Lock
-from typing import Dict, List
+from typing import Dict, List, Tuple
+from app.config import DatabaseConfig
 
 
 @dataclass
@@ -22,7 +25,7 @@ class DashboardStore:
         self._selected_year = 2026
         self._active_environment = "PROD"
         self._search_term = ""
-        self._employee_page_size = 20
+        self._employee_page_size = 10
         self._schedule = {
             "frequency": "Daily",
             "time": "02:00 AM",
@@ -31,26 +34,28 @@ class DashboardStore:
             "disable_label": "Disable",
             "helper_text": "Auto-syncs leave data from both applications every day.",
         }
+        
+        # Load real database configuration from environment
         self._environment_connections = {
             "PROD": {
-                "selected_label": "Selected environment: PROD - syncing production data",
+                "selected_label": "Selected environment: PROD - Google Cloud SQL",
                 "eleave": {
-                    "title": "e-Leave (PROD)",
-                    "subtitle": "Leave System",
-                    "database": "eleave_prod",
-                    "host": "prod.eleave.io:5432",
-                    "last_synced": "Jul 13, 2026 02:00 AM",
-                    "username": "admin.eleave",
+                    "title": "e-Leave (Cloud SQL)",
+                    "subtitle": "Leave Database",
+                    "database": DatabaseConfig.ELEAVE_DB_NAME,
+                    "host": f"{DatabaseConfig.ELEAVE_DB_HOST}:{DatabaseConfig.ELEAVE_DB_PORT}",
+                    "last_synced": "Not synced yet",
+                    "username": DatabaseConfig.ELEAVE_DB_USER,
                     "password_mask": "••••••••",
                     "status": "Connected",
                 },
                 "itas": {
-                    "title": "ITAS (PROD)",
-                    "subtitle": "ITAS System",
-                    "database": "itas_prod",
-                    "host": "prod.itas.io:3306",
-                    "last_synced": "Jul 13, 2026 02:00 AM",
-                    "username": "itas_sync",
+                    "title": "ITAS (Cloud SQL)",
+                    "subtitle": "ITAS Database",
+                    "database": DatabaseConfig.ITAS_DB_NAME,
+                    "host": f"{DatabaseConfig.ITAS_DB_HOST}:{DatabaseConfig.ITAS_DB_PORT}",
+                    "last_synced": "Not synced yet",
+                    "username": DatabaseConfig.ITAS_DB_USER,
                     "password_mask": "••••••••",
                     "status": "Connected",
                 },
@@ -110,6 +115,8 @@ class DashboardStore:
             "recipients_help": "Employees are notified at their registered email.",
         }
         self._employees = self._build_employees()
+        self._leave_ranges = self._load_leave_ranges()
+        self._leave_data_mtime = self._get_leave_data_mtime()
         self._summary = {
             "total_leaves": 18,
             "pending_sync": 3,
@@ -169,9 +176,11 @@ class DashboardStore:
 
     def get_state(self) -> Dict:
         with self._lock:
+            self._refresh_leave_ranges_if_needed()
             active_environment = self._environment_connections[self._active_environment]
             visible_employees = self._filtered_employees(self._search_term)
             loaded_employees = visible_employees[: self._employee_page_size]
+            employee_payload = [self._employee_payload(employee) for employee in loaded_employees]
             return {
                 "month": self._selected_month,
                 "year": self._selected_year,
@@ -185,7 +194,7 @@ class DashboardStore:
                 "filters": dict(self._filters),
                 "search_term": self._search_term,
                 "notifications": dict(self._notifications),
-                "employees": [asdict(employee) for employee in loaded_employees],
+                "employees": employee_payload,
                 "summary": dict(self._summary),
                 "sync_history": list(self._sync_history),
                 "employee_total": len(self._employees),
@@ -195,36 +204,111 @@ class DashboardStore:
             }
 
     def _build_employees(self) -> List[Employee]:
-        seed_data = [
-            ("Marcus", "Miller", "#6B7280"),
-            ("Sarah", "Jenkins", "#1F2937"),
-            ("David", "Chen", "#7C3AED"),
-            ("Elena", "Rodriguez", "#EA580C"),
-            ("James", "Wilson", "#0F766E"),
-            ("Anita", "Patel", "#2563EB"),
-            ("Liam", "O'Brien", "#A16207"),
-            ("Sophia", "Kim", "#DC2626"),
-            ("Robert", "Vance", "#0EA5E9"),
-            ("Chloe", "Dubois", "#9333EA"),
-            ("Alexander", "Montgomery", "#6D28D9"),
-            ("Isabella", "Fernandez", "#B45309"),
-            ("Benjamin", "Thompson", "#0284C7"),
-            ("Charlotte", "Anderson", "#BE185D"),
-            ("Ethan", "Walker", "#0F766E"),
-            ("Amelia", "Nguyen", "#7C2D12"),
-            ("Noah", "Khan", "#1D4ED8"),
-            ("Mia", "Pereira", "#7E22CE"),
-            ("William", "Reynolds", "#0369A1"),
-            ("Harper", "Sullivan", "#0D9488"),
+        path = Path(__file__).with_name("leave_records.json")
+        if not path.exists():
+            return []
+
+        with path.open("r", encoding="utf-8") as handle:
+            records = json.load(handle)
+
+        colors = [
+            "#6B7280", "#1F2937", "#7C3AED", "#EA580C", "#0F766E",
+            "#2563EB", "#A16207", "#DC2626", "#0EA5E9", "#9333EA",
         ]
+
+        seen: Dict[str, str] = {}
+        for record in records:
+            employee_id = self._normalize_employee_id(record["EmployeeID"])
+            if employee_id not in seen:
+                seen[employee_id] = record["EmployeeName"]
+
         employees: List[Employee] = []
-        for idx in range(1, 81):
-            first, last, color = seed_data[(idx - 1) % len(seed_data)]
-            employee_id = f"EMP-{idx:03d}"
-            name = f"{first} {last}"
-            leave_days = [day for day in range(1, 32) if (day + idx) % 9 in (0, 1)]
-            employees.append(Employee(employee_id, name, employee_id, color, leave_days))
+        for index, (employee_id, name) in enumerate(sorted(seen.items())):
+            color = colors[index % len(colors)]
+            employees.append(
+                Employee(
+                    employee_id=employee_id,
+                    name=name,
+                    code=employee_id,
+                    avatar_color=color,
+                    leave_days=[],
+                )
+            )
         return employees
+
+    def _normalize_employee_id(self, employee_id: str) -> str:
+        return employee_id.replace("-", "").upper().strip()
+
+    def _load_leave_ranges(self) -> Dict[str, List[Tuple[date, date]]]:
+        path = Path(__file__).with_name("leave_records.json")
+        if not path.exists():
+            return {}
+
+        with path.open("r", encoding="utf-8") as handle:
+            records = json.load(handle)
+
+        ranges: Dict[str, List[Tuple[date, date]]] = {}
+        for record in records:
+            employee_id = self._normalize_employee_id(record["EmployeeID"])
+            start = datetime.strptime(record["FromDate"], "%Y-%m-%d").date()
+            end = datetime.strptime(record["ToDate"], "%Y-%m-%d").date()
+            if end < start:
+                start, end = end, start
+            ranges.setdefault(employee_id, []).append((start, end))
+        return ranges
+
+    def _get_leave_data_mtime(self) -> float:
+        path = Path(__file__).with_name("leave_records.json")
+        if not path.exists():
+            return 0.0
+        return path.stat().st_mtime
+
+    def _refresh_leave_ranges_if_needed(self) -> None:
+        latest_mtime = self._get_leave_data_mtime()
+        if latest_mtime != self._leave_data_mtime:
+            self._leave_ranges = self._load_leave_ranges()
+            self._leave_data_mtime = latest_mtime
+
+    def _month_bounds(self) -> Tuple[date, date]:
+        month_start = datetime.strptime(self._selected_month + "-01", "%Y-%m-%d").date()
+        if month_start.month == 12:
+            next_month = date(month_start.year + 1, 1, 1)
+        else:
+            next_month = date(month_start.year, month_start.month + 1, 1)
+        month_end = next_month - timedelta(days=1)
+        return month_start, month_end
+
+    def _leave_days_for_employee(self, employee_id: str) -> List[int]:
+        month_start, month_end = self._month_bounds()
+        normalized = self._normalize_employee_id(employee_id)
+        days = set()
+        for start, end in self._leave_ranges.get(normalized, []):
+            overlap_start = max(start, month_start)
+            overlap_end = min(end, month_end)
+            if overlap_start <= overlap_end:
+                cursor = overlap_start
+                while cursor <= overlap_end:
+                    if cursor.weekday() < 5:
+                        days.add(cursor.day)
+                    cursor += timedelta(days=1)
+        return sorted(days)
+
+    def _leave_period_text_for_employee(self, employee_id: str) -> str:
+        month_start, month_end = self._month_bounds()
+        normalized = self._normalize_employee_id(employee_id)
+        visible_periods: List[str] = []
+        for start, end in self._leave_ranges.get(normalized, []):
+            overlap_start = max(start, month_start)
+            overlap_end = min(end, month_end)
+            if overlap_start <= overlap_end:
+                visible_periods.append(f"{overlap_start.isoformat()} to {overlap_end.isoformat()}")
+        return "; ".join(visible_periods)
+
+    def _employee_payload(self, employee: Employee) -> Dict:
+        payload = asdict(employee)
+        payload["leave_days"] = self._leave_days_for_employee(employee.employee_id)
+        payload["leave_periods_text"] = self._leave_period_text_for_employee(employee.employee_id)
+        return payload
 
     def _filtered_employees(self, term: str) -> List[Employee]:
         normalized = term.strip().lower()
@@ -239,12 +323,13 @@ class DashboardStore:
 
     def get_employee_page(self, offset: int, limit: int, search_term: str = "") -> Dict:
         with self._lock:
+            self._refresh_leave_ranges_if_needed()
             filtered = self._filtered_employees(search_term)
             safe_offset = max(0, int(offset))
             safe_limit = max(1, int(limit))
             rows = filtered[safe_offset : safe_offset + safe_limit]
             return {
-                "employees": [asdict(employee) for employee in rows],
+                "employees": [self._employee_payload(employee) for employee in rows],
                 "total": len(filtered),
                 "offset": safe_offset,
                 "limit": safe_limit,
