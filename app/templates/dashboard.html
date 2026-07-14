@@ -3,49 +3,124 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Leave Sync Dashboard</title>
+    <title>UPS Sync Dashboard</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
 </head>
 <body>
-<div class="page-shell">
-    <header class="toolbar-card">
-        <div class="title-group">
-            <span class="title-icon">&#128197;</span>
-            <h1>Leave Sync Dashboard</h1>
-        </div>
-        <div class="toolbar-actions">
-            <select id="monthSelect" aria-label="Month selector">
-                <option value="2026-08" {% if state.month == '2026-08' %}selected{% endif %}>August 2026</option>
-                <option value="2026-07" {% if state.month == '2026-07' %}selected{% endif %}>July 2026</option>
-                <option value="2026-09" {% if state.month == '2026-09' %}selected{% endif %}>September 2026</option>
-            </select>
-            <button id="syncAllBtn" class="btn btn-green">Sync All</button>
-            <button id="syncSelectedBtn" class="btn btn-outline">Sync Selected</button>
-            <a class="btn btn-blue export-btn" href="{{ url_for('dashboard.api_export') }}" aria-label="Download report">
-                <span class="export-desktop">Export Report</span>
-                <span class="export-mobile" aria-hidden="true">&#8681;</span>
-            </a>
+<div class="page-shell page-shell-ups">
+    <header class="brand-header">
+        <div class="brand-left">
+            <img class="brand-logo" src="{{ url_for('static', filename='images/ups_logo.png') }}" alt="UPS logo">
+            <div class="brand-copy">
+                <h1>E-Leave &amp; ITAS Sync Dashboard</h1>
+            </div>
         </div>
     </header>
 
-    <section class="schedule-strip card">
-        <div class="schedule-left">
-            <select id="runTimeSelect" aria-label="Run time selector">
+    <section class="scheduler-row">
+        <div class="scheduler-controls">
+            <span class="scheduler-label">Runs</span>
+            <select id="frequencySelect" class="compact-select" aria-label="Run frequency">
+                <option selected>{{ state.schedule.frequency }}</option>
+            </select>
+            <span class="scheduler-label">at</span>
+            <select id="runTimeSelect" class="compact-select" aria-label="Run time selector">
                 <option {% if state.schedule.time == '02:00 AM' %}selected{% endif %}>02:00 AM</option>
                 <option {% if state.schedule.time == '03:00 AM' %}selected{% endif %}>03:00 AM</option>
                 <option {% if state.schedule.time == '04:00 AM' %}selected{% endif %}>04:00 AM</option>
             </select>
-            <span class="runs-daily">Runs daily at</span>
-            <button id="scheduleToggle" class="pill {% if state.schedule.active %}active{% endif %}">{{ 'Active' if state.schedule.active else 'Paused' }}</button>
+            <button id="scheduleSaveBtn" class="btn btn-save">{{ state.schedule.save_label }}</button>
+            <button id="scheduleActiveBtn" class="state-pill {% if state.schedule.active %}active{% endif %}">Active</button>
+            <button id="scheduleDisableBtn" class="state-pill {% if not state.schedule.active %}inactive{% endif %}">Disable</button>
         </div>
-        <p class="schedule-note">Auto-syncs leave data from both applications every day.</p>
+        <p class="scheduler-note">{{ state.schedule.helper_text }}</p>
     </section>
 
-    <section class="card matrix-card">
-        <div class="legend-row">
-            <span class="legend-dot"></span>
-            <span>Leave Applied</span>
+    <section class="card env-card">
+        <div class="section-header">
+            <h2>Environment Connections</h2>
+            <div class="env-mode-switch" role="tablist" aria-label="Environment mode">
+                {% for mode in state.environment_modes %}
+                <button class="mode-pill {% if state.active_environment == mode %}is-active{% endif %}" data-environment="{{ mode }}">{{ mode }}</button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="env-panels">
+            <article class="env-panel">
+                <div class="env-panel-header">
+                    <div>
+                        <p class="env-title"><i class="fa-solid fa-database"></i> {{ state.environment_connections.eleave.title }}</p>
+                        <p class="env-subtitle">{{ state.environment_connections.eleave.subtitle }}</p>
+                    </div>
+                    <span class="connection-badge"><span class="status-dot"></span>{{ state.environment_connections.eleave.status }}</span>
+                </div>
+                <dl class="connection-details">
+                    <div><dt>Database</dt><dd>{{ state.environment_connections.eleave.database }}</dd></div>
+                    <div><dt>Host</dt><dd>{{ state.environment_connections.eleave.host }}</dd></div>
+                    <div><dt>Last synced</dt><dd>{{ state.environment_connections.eleave.last_synced }}</dd></div>
+                    <div><dt>User name</dt><dd>{{ state.environment_connections.eleave.username }}</dd></div>
+                    <div><dt>Password</dt><dd>{{ state.environment_connections.eleave.password_mask }}</dd></div>
+                </dl>
+            </article>
+
+            <div class="env-swap" aria-hidden="true">
+                <i class="fa-solid fa-arrow-right-arrow-left"></i>
+            </div>
+
+            <article class="env-panel">
+                <div class="env-panel-header">
+                    <div>
+                        <p class="env-title"><i class="fa-solid fa-database"></i> {{ state.environment_connections.itas.title }}</p>
+                        <p class="env-subtitle">{{ state.environment_connections.itas.subtitle }}</p>
+                    </div>
+                    <span class="connection-badge"><span class="status-dot"></span>{{ state.environment_connections.itas.status }}</span>
+                </div>
+                <dl class="connection-details">
+                    <div><dt>Database</dt><dd>{{ state.environment_connections.itas.database }}</dd></div>
+                    <div><dt>Host</dt><dd>{{ state.environment_connections.itas.host }}</dd></div>
+                    <div><dt>Last synced</dt><dd>{{ state.environment_connections.itas.last_synced }}</dd></div>
+                    <div><dt>User name</dt><dd>{{ state.environment_connections.itas.username }}</dd></div>
+                    <div><dt>Password</dt><dd>{{ state.environment_connections.itas.password_mask }}</dd></div>
+                </dl>
+            </article>
+        </div>
+
+        <div class="env-footer">
+            <p>{{ state.environment_connections.selected_label }}</p>
+            <button id="testConnectionBtn" class="btn btn-ghost btn-small"><i class="fa-solid fa-arrows-rotate"></i> Test Connection</button>
+        </div>
+    </section>
+
+    <section class="card matrix-card ups-matrix-card">
+        <div class="matrix-toolbar">
+            <div class="matrix-toolbar-left">
+                <label class="search-field" for="searchInput">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input id="searchInput" list="employeeSuggestions" type="text" placeholder="{{ state.filters.search_placeholder }}" value="{{ state.search_term }}" autocomplete="off">
+                </label>
+                <datalist id="employeeSuggestions"></datalist>
+                <button id="clearFiltersBtn" class="btn btn-ghost btn-small">{{ state.filters.clear_label }}</button>
+                <span class="legend-inline"><span class="legend-dot"></span>Leave Applied</span>
+            </div>
+
+            <div class="matrix-toolbar-right">
+                <select id="yearSelect" class="compact-select" aria-label="Year selector">
+                    {% for year in state.filters.years %}
+                    <option value="{{ year }}" {% if state.year == year %}selected{% endif %}>{{ year }}</option>
+                    {% endfor %}
+                </select>
+                <select id="monthSelect" class="compact-select" aria-label="Month selector">
+                    {% for option in state.filters.months %}
+                    <option value="{{ option.value }}" {% if state.month_value == option.value %}selected{% endif %}>{{ option.label }}</option>
+                    {% endfor %}
+                </select>
+                <button id="loadBtn" class="btn btn-load">{{ state.filters.load_label }}</button>
+                <button id="syncAllBtn" class="btn btn-green"><i class="fa-solid fa-arrows-rotate"></i> Sync All</button>
+                <button id="syncSelectedBtn" class="btn btn-outline"><i class="fa-solid fa-arrows-rotate"></i> Sync Selected</button>
+                <a class="btn btn-blue export-btn" href="{{ url_for('dashboard.api_export') }}" aria-label="Export report">Export Report</a>
+            </div>
         </div>
 
         <div class="week-nav" id="weekNav" aria-label="Week navigation">
@@ -76,7 +151,7 @@
                     <td class="employee-cell sticky-col">
                         <input class="row-check" type="checkbox" aria-label="Select {{ employee.name }}">
                         <div class="avatar" style="--avatar-color: {{ employee.avatar_color }}">{{ employee.name[0] }}</div>
-                        <div>
+                        <div class="employee-meta">
                             <p class="employee-name">{{ employee.name }}</p>
                             <p class="employee-code">{{ employee.code }}</p>
                         </div>
@@ -91,32 +166,41 @@
                 </tbody>
             </table>
         </div>
+        <p id="matrixLoading" class="matrix-loading" aria-live="polite">Loading more employees...</p>
 
-        <p class="matrix-foot">Showing {{ state.employee_visible }} of {{ state.employee_total }} employees</p>
+        <p id="matrixFoot" class="matrix-foot">Showing {{ state.employee_loaded }} of {{ state.employee_visible }} employees</p>
     </section>
 
-    <section class="kpi-grid">
-        <article class="kpi-card kpi-total">
-            <p class="kpi-label kpi-label-row">
-                <span class="kpi-icon kpi-icon-total" aria-hidden="true"><i class="fa-solid fa-calendar-days"></i></span>
-                <span>Total Leaves This Month</span>
-            </p>
-            <p id="kpiTotal" class="kpi-value">{{ state.summary.total_leaves }}</p>
-        </article>
-        <article class="kpi-card kpi-pending">
-            <p class="kpi-label kpi-label-row">
-                <span class="kpi-icon kpi-icon-pending" aria-hidden="true"><i class="fa-solid fa-arrows-rotate"></i></span>
-                <span>Pending Sync</span>
-            </p>
-            <p id="kpiPending" class="kpi-value">{{ state.summary.pending_sync }} records</p>
-        </article>
-        <article class="kpi-card kpi-success">
-            <p class="kpi-label kpi-label-row">
-                <span class="kpi-icon kpi-icon-success" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-                <span>Sync Success Rate</span>
-            </p>
-            <p id="kpiSuccess" class="kpi-value">{{ state.summary.success_rate }}%</p>
-        </article>
+    <section class="card notifications-card">
+        <div class="section-header section-header-tight">
+            <h2>Email Notifications</h2>
+            <div class="enabled-state">
+                <span id="notificationsStatusLabel">{% if state.notifications.enabled %}Enabled{% else %}Disabled{% endif %}</span>
+                <button id="notificationsEnabledBtn" class="toggle-switch {% if state.notifications.enabled %}is-on{% endif %}" aria-label="Toggle notifications enabled"></button>
+            </div>
+        </div>
+
+        <div class="notification-row">
+            <div>
+                <p class="notification-title">Notify Employee</p>
+                <p class="notification-help">{{ state.notifications.notify_employee_help }}</p>
+            </div>
+            <button id="notifyEmployeeBtn" class="toggle-switch {% if state.notifications.notify_employee %}is-on{% endif %}" aria-label="Toggle employee notifications"></button>
+        </div>
+
+        <div class="notification-row">
+            <div>
+                <p class="notification-title">Notify Manager</p>
+                <p class="notification-help">{{ state.notifications.notify_manager_help }}</p>
+            </div>
+            <button id="notifyManagerBtn" class="toggle-switch {% if state.notifications.notify_manager %}is-on{% endif %}" aria-label="Toggle manager notifications"></button>
+        </div>
+
+        <div class="recipients-box">
+            <div class="recipients-label">{{ state.notifications.recipients_label }}</div>
+            <div class="recipients-value">{{ state.notifications.recipients_value }}</div>
+            <div class="recipients-help">{{ state.notifications.recipients_help }}</div>
+        </div>
     </section>
 
     <section class="card history-card">
@@ -128,15 +212,23 @@
                 <th>Status</th>
                 <th>Records Synced</th>
                 <th>Duration</th>
+                <th>Action</th>
             </tr>
             </thead>
             <tbody id="syncHistoryBody">
             {% for row in state.sync_history %}
-            <tr>
+            <tr data-history-index="{{ loop.index0 }}">
                 <td>{{ row.date_time }}</td>
                 <td><span class="status-pill {{ row.status | lower }}">{{ row.status }}</span></td>
                 <td>{{ row.records_synced }}</td>
                 <td>{{ row.duration }}</td>
+                <td>
+                    {% if row.action == 'retry' %}
+                    <button class="retry-btn" data-history-index="{{ loop.index0 }}"><i class="fa-solid fa-arrows-rotate"></i> Retry</button>
+                    {% else %}
+                    <span class="history-check"><i class="fa-solid fa-circle-check"></i></span>
+                    {% endif %}
+                </td>
             </tr>
             {% endfor %}
             </tbody>
@@ -145,9 +237,7 @@
 
     <div id="toastArea" class="toast-area" aria-live="polite"></div>
 </div>
-<script>
-    window.__DASHBOARD_STATE__ = {{ state | tojson }};
-</script>
+<script id="dashboard-state" type="application/json">{{ state | tojson }}</script>
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 </body>
 </html>

@@ -27,19 +27,22 @@ def index():
 
 @dashboard_bp.get("/dashboard")
 def dashboard():
-    month = request.args.get("month")
-    if month:
-        store.set_month(month)
+    _apply_dashboard_filters(request.args)
     state = store.get_state()
     return render_template("dashboard.html", state=state)
 
 
 @dashboard_bp.get("/api/dashboard-state")
 def dashboard_state():
-    month = request.args.get("month")
-    if month:
-        store.set_month(month)
+    _apply_dashboard_filters(request.args)
     return jsonify(store.get_state())
+
+
+@dashboard_bp.post("/api/dashboard/filter")
+def api_dashboard_filter():
+    payload = request.get_json(silent=True) or {}
+    _apply_dashboard_filters(payload)
+    return jsonify({"ok": True, "state": store.get_state()})
 
 
 @dashboard_bp.post("/api/sync/all")
@@ -65,6 +68,60 @@ def api_schedule_update():
     return jsonify({"ok": True, "state": store.get_state()})
 
 
+@dashboard_bp.post("/api/environment/select")
+def api_environment_select():
+    payload = request.get_json(silent=True) or {}
+    environment = payload.get("environment", "PROD")
+    store.set_environment(environment)
+    return jsonify({"ok": True, "state": store.get_state()})
+
+
+@dashboard_bp.post("/api/notifications/update")
+def api_notifications_update():
+    payload = request.get_json(silent=True) or {}
+    store.set_notification_preferences(
+        enabled=payload.get("enabled"),
+        notify_employee=payload.get("notify_employee"),
+        notify_manager=payload.get("notify_manager"),
+        recipients_value=payload.get("recipients_value"),
+    )
+    return jsonify({"ok": True, "state": store.get_state()})
+
+
+@dashboard_bp.post("/api/history/retry")
+def api_history_retry():
+    payload = request.get_json(silent=True) or {}
+    index = int(payload.get("index", -1))
+    row = store.retry_sync_run(index)
+    return jsonify({"ok": True, "row": row, "state": store.get_state()})
+
+
+@dashboard_bp.post("/api/employees/page")
+def api_employees_page():
+    payload = request.get_json(silent=True) or {}
+    offset = int(payload.get("offset", 0))
+    limit = int(payload.get("limit", 20))
+    search_term = payload.get("search") or payload.get("search_term") or ""
+    page = store.get_employee_page(offset, limit, search_term)
+    return jsonify({"ok": True, **page})
+
+
+@dashboard_bp.post("/api/search/suggestions")
+def api_search_suggestions():
+    payload = request.get_json(silent=True) or {}
+    query = payload.get("query", "")
+    suggestions = store.get_search_suggestions(query)
+    return jsonify({"ok": True, "suggestions": suggestions})
+
+
+@dashboard_bp.post("/api/connection/test")
+def api_connection_test():
+    payload = request.get_json(silent=True) or {}
+    environment = payload.get("environment")
+    result = store.test_connection(environment)
+    return jsonify({"ok": True, **result})
+
+
 @dashboard_bp.get("/api/export")
 def api_export():
     state = store.get_state()
@@ -82,3 +139,21 @@ def api_export():
         download_name="leave_sync_report.csv",
         mimetype="text/csv",
     )
+
+
+def _apply_dashboard_filters(source) -> None:
+    environment = source.get("environment")
+    if environment:
+        store.set_environment(environment)
+
+    year = source.get("year")
+    month_value = source.get("month_value") or source.get("month")
+    if year and month_value:
+        month_fragment = str(month_value)[-2:]
+        store.set_month(f"{int(year)}-{month_fragment}")
+    elif month_value and isinstance(month_value, str) and len(month_value) == 7:
+        store.set_month(month_value)
+
+    search_term = source.get("search") or source.get("search_term")
+    if search_term is not None:
+        store.set_search_term(search_term)

@@ -75,3 +75,28 @@ black .
 ```powershell
 waitress-serve --listen=127.0.0.1:8080 run:app
 ```
+
+## Git Troubleshooting (Windows SSL Certificate)
+
+If `git push` fails with an error like below:
+
+```text
+SSL certificate OpenSSL verify result: unable to get local issuer certificate (20)
+```
+
+set Git to use the Windows certificate store:
+
+```powershell
+git config --global http.sslBackend schannel
+```
+
+Then verify connectivity and push again:
+
+```powershell
+git ls-remote origin
+git push origin main
+```
+
+Notes:
+- This is safer than disabling SSL verification.
+- If your network uses a corporate TLS proxy, ensure the corporate root CA is trusted in Windows.
