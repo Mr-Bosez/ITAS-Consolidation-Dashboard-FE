@@ -205,6 +205,7 @@ body {
 }
 
 .env-mode-switch {
+  display: none !important;
   display: inline-flex;
   gap: 4px;
   background: #f7f9fd;
@@ -560,6 +561,22 @@ body {
   font-size: 8px;
 }
 
+.leave-matrix th.saturday-col,
+.leave-matrix td.saturday-col {
+  background: #f3f5f8;
+}
+
+.leave-matrix th.sunday-col,
+.leave-matrix td.sunday-col {
+  background: #eceff3;
+}
+
+.leave-matrix th.saturday-col .day-week,
+.leave-matrix th.sunday-col .day-week {
+  color: #7a8699;
+  font-weight: 700;
+}
+
 .cell {
   width: 24px;
   height: 14px;
@@ -567,8 +584,21 @@ body {
   background: #eef2f8;
 }
 
+.leave-matrix td.saturday-col .cell,
+.leave-matrix td.sunday-col .cell {
+  background: #dde3ec;
+}
+
 .cell.filled {
   background: var(--yellow);
+}
+
+.leave-matrix td.saturday-col .cell.filled {
+  background: #f59e0b;
+}
+
+.leave-matrix td.sunday-col .cell.filled {
+  background: #ef8a17;
 }
 
 .matrix-foot {

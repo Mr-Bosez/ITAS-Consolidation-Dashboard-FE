@@ -16,6 +16,8 @@ from flask import (
 
 from app.data.mock_data import store
 from app.services.sync_service import sync_all, sync_selected
+from app.database import db_manager
+from app.services.db_connection_test import DatabaseConnectionTester
 
 
 dashboard_bp = Blueprint("dashboard", __name__)
@@ -131,6 +133,64 @@ def api_connection_test():
     environment = payload.get("environment")
     result = store.test_connection(environment)
     return jsonify({"ok": True, **result})
+
+
+@dashboard_bp.get("/api/test")
+def api_test():
+    return jsonify({"ok": True, "message": "API is working"})
+
+
+@dashboard_bp.get("/api/database/status")
+def api_database_status():
+    """Get the connection status of both databases."""
+    try:
+        status = db_manager.get_all_status()
+        return jsonify({
+            "ok": True,
+            "databases": status,
+            "timestamp": __import__("datetime").datetime.now().isoformat()
+        })
+    except Exception as e:
+        return jsonify({
+            "ok": False,
+            "error": str(e)
+        }), 500
+
+
+@dashboard_bp.get("/api/database/diagnose")
+def api_database_diagnose():
+    """Run full database connection diagnostics."""
+    try:
+        results = DatabaseConnectionTester.test_all_databases()
+        return jsonify({
+            "ok": True,
+            "diagnostics": results,
+            "timestamp": __import__("datetime").datetime.now().isoformat()
+        })
+    except Exception as e:
+        return jsonify({
+            "ok": False,
+            "error": str(e)
+        }), 500
+
+
+@dashboard_bp.post("/api/database/reconnect")
+def api_database_reconnect():
+    """Attempt to reconnect to e-leave database."""
+    try:
+        result = db_manager.reconnect()
+        status = db_manager.get_all_status()
+        return jsonify({
+            "ok": True,
+            "result": result,
+            "databases": status,
+            "timestamp": __import__("datetime").datetime.now().isoformat()
+        })
+    except Exception as e:
+        return jsonify({
+            "ok": False,
+            "error": str(e)
+        }), 500
 
 
 @dashboard_bp.get("/api/export")

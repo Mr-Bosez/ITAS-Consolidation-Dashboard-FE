@@ -321,6 +321,11 @@
     (state.days || []).forEach((day, index) => {
       const cell = document.createElement("td");
       cell.dataset.dayIndex = String(index);
+      if (day.weekday === "Sat") {
+        cell.classList.add("saturday-col");
+      } else if (day.weekday === "Sun") {
+        cell.classList.add("sunday-col");
+      }
       const marker = document.createElement("div");
       const hasLeave = (employee.leave_days || []).includes(day.day);
       marker.className = hasLeave ? "cell filled" : "cell";
@@ -645,20 +650,7 @@
     }
   });
 
-  testConnectionBtn?.addEventListener("click", async () => {
-    try {
-      const response = await postJson("/api/connection/test", {
-        environment: getCurrentEnvironment(),
-      });
-      if (response.success) {
-        pushToast("Connection successful", response.message);
-      } else {
-        pushToast("Connection failed", response.message);
-      }
-    } catch (error) {
-      pushToast("Connection test failed", "Unable to run connection test.");
-    }
-  });
+  // JSON-only mode: no live database polling or reconnect actions.
 
   weekPrev?.addEventListener("click", () => {
     if (weekStart > 0) {

@@ -1,0 +1,77 @@
+[
+  {"EmployeeID":"EMP001","EmployeeName":"Marcus Miller","FromDate":"2026-08-07","ToDate":"2026-08-08"},
+  {"EmployeeID":"EMP001","EmployeeName":"Marcus Miller","FromDate":"2026-08-17","ToDate":"2026-08-18"},
+  {"EmployeeID":"EMP001","EmployeeName":"Marcus Miller","FromDate":"2026-08-26","ToDate":"2026-08-27"},
+  {"EmployeeID":"EMP001","EmployeeName":"Marcus Miller","FromDate":"2026-09-04","ToDate":"2026-09-05"},
+  {"EmployeeID":"EMP001","EmployeeName":"Marcus Miller","FromDate":"2026-09-15","ToDate":"2026-09-16"},
+
+  {"EmployeeID":"EMP002","EmployeeName":"Sarah Jenkins","FromDate":"2026-08-06","ToDate":"2026-08-07"},
+  {"EmployeeID":"EMP002","EmployeeName":"Sarah Jenkins","FromDate":"2026-08-15","ToDate":"2026-08-16"},
+  {"EmployeeID":"EMP002","EmployeeName":"Sarah Jenkins","FromDate":"2026-08-24","ToDate":"2026-08-25"},
+  {"EmployeeID":"EMP002","EmployeeName":"Sarah Jenkins","FromDate":"2026-09-03","ToDate":"2026-09-04"},
+  {"EmployeeID":"EMP002","EmployeeName":"Sarah Jenkins","FromDate":"2026-09-13","ToDate":"2026-09-14"},
+
+  {"EmployeeID":"EMP003","EmployeeName":"David Chen","FromDate":"2026-08-05","ToDate":"2026-08-06"},
+  {"EmployeeID":"EMP003","EmployeeName":"David Chen","FromDate":"2026-08-14","ToDate":"2026-08-15"},
+  {"EmployeeID":"EMP003","EmployeeName":"David Chen","FromDate":"2026-08-23","ToDate":"2026-08-24"},
+  {"EmployeeID":"EMP003","EmployeeName":"David Chen","FromDate":"2026-09-02","ToDate":"2026-09-03"},
+  {"EmployeeID":"EMP003","EmployeeName":"David Chen","FromDate":"2026-09-12","ToDate":"2026-09-13"},
+
+  {"EmployeeID":"EMP004","EmployeeName":"Elena Rodriguez","FromDate":"2026-08-04","ToDate":"2026-08-05"},
+  {"EmployeeID":"EMP004","EmployeeName":"Elena Rodriguez","FromDate":"2026-08-13","ToDate":"2026-08-14"},
+  {"EmployeeID":"EMP004","EmployeeName":"Elena Rodriguez","FromDate":"2026-08-22","ToDate":"2026-08-23"},
+  {"EmployeeID":"EMP004","EmployeeName":"Elena Rodriguez","FromDate":"2026-09-01","ToDate":"2026-09-02"},
+  {"EmployeeID":"EMP004","EmployeeName":"Elena Rodriguez","FromDate":"2026-09-11","ToDate":"2026-09-12"},
+
+  {"EmployeeID":"EMP005","EmployeeName":"James Wilson","FromDate":"2026-08-03","ToDate":"2026-08-04"},
+  {"EmployeeID":"EMP005","EmployeeName":"James Wilson","FromDate":"2026-08-12","ToDate":"2026-08-13"},
+  {"EmployeeID":"EMP005","EmployeeName":"James Wilson","FromDate":"2026-08-21","ToDate":"2026-08-22"},
+  {"EmployeeID":"EMP005","EmployeeName":"James Wilson","FromDate":"2026-08-31","ToDate":"2026-09-01"},
+  {"EmployeeID":"EMP005","EmployeeName":"James Wilson","FromDate":"2026-09-10","ToDate":"2026-09-11"},
+
+  {"EmployeeID":"EMP006","EmployeeName":"Anita Patel","FromDate":"2026-08-02","ToDate":"2026-08-03"},
+  {"EmployeeID":"EMP006","EmployeeName":"Anita Patel","FromDate":"2026-08-11","ToDate":"2026-08-12"},
+  {"EmployeeID":"EMP006","EmployeeName":"Anita Patel","FromDate":"2026-08-20","ToDate":"2026-08-21"},
+  {"EmployeeID":"EMP006","EmployeeName":"Anita Patel","FromDate":"2026-08-30","ToDate":"2026-08-31"},
+  {"EmployeeID":"EMP006","EmployeeName":"Anita Patel","FromDate":"2026-09-09","ToDate":"2026-09-10"},
+
+  {"EmployeeID":"EMP007","EmployeeName":"Liam O'Brien","FromDate":"2026-08-01","ToDate":"2026-08-02"},
+  {"EmployeeID":"EMP007","EmployeeName":"Liam O'Brien","FromDate":"2026-08-10","ToDate":"2026-08-11"},
+  {"EmployeeID":"EMP007","EmployeeName":"Liam O'Brien","FromDate":"2026-08-19","ToDate":"2026-08-20"},
+  {"EmployeeID":"EMP007","EmployeeName":"Liam O'Brien","FromDate":"2026-08-29","ToDate":"2026-08-30"},
+  {"EmployeeID":"EMP007","EmployeeName":"Liam O'Brien","FromDate":"2026-09-08","ToDate":"2026-09-09"},
+
+  {"EmployeeID":"EMP008","EmployeeName":"Sophia Kim","FromDate":"2026-08-01","ToDate":"2026-08-01"},
+  {"EmployeeID":"EMP008","EmployeeName":"Sophia Kim","FromDate":"2026-08-09","ToDate":"2026-08-10"},
+  {"EmployeeID":"EMP008","EmployeeName":"Sophia Kim","FromDate":"2026-08-18","ToDate":"2026-08-19"},
+  {"EmployeeID":"EMP008","EmployeeName":"Sophia Kim","FromDate":"2026-08-28","ToDate":"2026-08-29"},
+  {"EmployeeID":"EMP008","EmployeeName":"Sophia Kim","FromDate":"2026-09-07","ToDate":"2026-09-08"},
+
+  {"EmployeeID":"EMP009","EmployeeName":"Robert Vance","FromDate":"2026-08-08","ToDate":"2026-08-09"},
+  {"EmployeeID":"EMP009","EmployeeName":"Robert Vance","FromDate":"2026-08-16","ToDate":"2026-08-17"},
+  {"EmployeeID":"EMP009","EmployeeName":"Robert Vance","FromDate":"2026-08-24","ToDate":"2026-08-25"},
+  {"EmployeeID":"EMP009","EmployeeName":"Robert Vance","FromDate":"2026-09-05","ToDate":"2026-09-06"},
+  {"EmployeeID":"EMP009","EmployeeName":"Robert Vance","FromDate":"2026-09-14","ToDate":"2026-09-15"},
+
+  {"EmployeeID":"EMP010","EmployeeName":"Chloe Dubois","FromDate":"2026-08-07","ToDate":"2026-08-08"},
+  {"EmployeeID":"EMP010","EmployeeName":"Chloe Dubois","FromDate":"2026-08-18","ToDate":"2026-08-19"},
+  {"EmployeeID":"EMP010","EmployeeName":"Chloe Dubois","FromDate":"2026-08-27","ToDate":"2026-08-28"},
+  {"EmployeeID":"EMP010","EmployeeName":"Chloe Dubois","FromDate":"2026-09-06","ToDate":"2026-09-07"},
+  {"EmployeeID":"EMP010","EmployeeName":"Chloe Dubois","FromDate":"2026-09-16","ToDate":"2026-09-17"},
+
+  {"EmployeeID":"EMP001","EmployeeName":"Marcus Miller","FromDate":"2026-10-03","ToDate":"2026-10-03"},
+  {"EmployeeID":"EMP002","EmployeeName":"Sarah Jenkins","FromDate":"2026-10-06","ToDate":"2026-10-08"},
+  {"EmployeeID":"EMP003","EmployeeName":"David Chen","FromDate":"2026-10-11","ToDate":"2026-10-12"},
+  {"EmployeeID":"EMP004","EmployeeName":"Elena Rodriguez","FromDate":"2026-10-14","ToDate":"2026-10-16"},
+  {"EmployeeID":"EMP005","EmployeeName":"James Wilson","FromDate":"2026-10-18","ToDate":"2026-10-18"},
+  {"EmployeeID":"EMP006","EmployeeName":"Anita Patel","FromDate":"2026-10-20","ToDate":"2026-10-22"},
+  {"EmployeeID":"EMP007","EmployeeName":"Liam O'Brien","FromDate":"2026-10-24","ToDate":"2026-10-25"},
+  {"EmployeeID":"EMP008","EmployeeName":"Sophia Kim","FromDate":"2026-10-27","ToDate":"2026-10-27"},
+  {"EmployeeID":"EMP009","EmployeeName":"Robert Vance","FromDate":"2026-10-28","ToDate":"2026-10-30"},
+  {"EmployeeID":"EMP010","EmployeeName":"Chloe Dubois","FromDate":"2026-10-31","ToDate":"2026-11-02"},
+
+  {"EmployeeID":"EMP001","EmployeeName":"Marcus Miller","FromDate":"2026-08-11","ToDate":"2026-08-11"},
+  {"EmployeeID":"EMP003","EmployeeName":"David Chen","FromDate":"2026-08-26","ToDate":"2026-08-27"},
+  {"EmployeeID":"EMP004","EmployeeName":"Elena Rodriguez","FromDate":"2026-08-27","ToDate":"2026-08-29"},
+  {"EmployeeID":"EMP005","EmployeeName":"James Wilson","FromDate":"2026-08-14","ToDate":"2026-08-18"}
+]
