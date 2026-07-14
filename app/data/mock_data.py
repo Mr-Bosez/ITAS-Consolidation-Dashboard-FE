@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass, asdict
 from datetime import date, datetime, timedelta
 import json
@@ -110,9 +111,17 @@ class DashboardStore:
             "notify_manager": True,
             "notify_employee_help": "Send email to employee when their leave is synced",
             "notify_manager_help": "Send email to manager for sync failures and leave updates",
-            "recipients_label": "Recipients",
-            "recipients_value": "manager@company.com",
-            "recipients_help": "Employees are notified at their registered email.",
+            "recipients_label": "Admin Recipients",
+            "recipients_value": "Admin@ups.com",
+            "recipients_help": "Sync emails are delivered only when notifications are enabled and SMTP configuration is complete.",
+            "smtp": {
+                "from_email": "Admin@ups.com",
+                "host": "",
+                "port": "587",
+                "username": "",
+                "password": "",
+                "use_tls": True,
+            },
         }
         self._employees = self._build_employees()
         self._leave_ranges = self._load_leave_ranges()
@@ -193,8 +202,8 @@ class DashboardStore:
                 "environment_connections": active_environment,
                 "filters": dict(self._filters),
                 "search_term": self._search_term,
-                "notifications": dict(self._notifications),
-                "employees": employee_payload,
+                "notifications": deepcopy(self._notifications),
+                "employees": [asdict(employee) for employee in loaded_employees],
                 "summary": dict(self._summary),
                 "sync_history": list(self._sync_history),
                 "employee_total": len(self._employees),
@@ -314,11 +323,24 @@ class DashboardStore:
         normalized = term.strip().lower()
         if not normalized:
             return list(self._employees)
+
+        normalized_terms = {normalized}
+        if normalized.endswith(")") and "(" in normalized:
+            name_part, _, id_part = normalized.rpartition("(")
+            normalized_terms.add(name_part.strip())
+            normalized_terms.add(id_part[:-1].strip())
+
         return [
             employee
             for employee in self._employees
-            if normalized in employee.name.lower()
-            or normalized in employee.employee_id.lower()
+            if any(
+                candidate
+                and (
+                    candidate in employee.name.lower()
+                    or candidate in employee.employee_id.lower()
+                )
+                for candidate in normalized_terms
+            )
         ]
 
     def get_employee_page(self, offset: int, limit: int, search_term: str = "") -> Dict:
@@ -369,6 +391,26 @@ class DashboardStore:
                 ),
             }
 
+    def get_notification_preferences(self) -> Dict[str, str | bool]:
+        with self._lock:
+            return deepcopy(self._notifications)
+
+    def get_active_environment(self) -> str:
+        with self._lock:
+            return self._active_environment
+
+    def get_employees_for_sync(self, employee_ids: List[str] | None = None) -> List[Dict[str, str]]:
+        with self._lock:
+            if not employee_ids:
+                return [asdict(employee) for employee in self._employees]
+
+            selected = set(employee_ids)
+            return [
+                asdict(employee)
+                for employee in self._employees
+                if employee.employee_id in selected
+            ]
+
     def set_month(self, month: str) -> None:
         with self._lock:
             datetime.strptime(month + "-01", "%Y-%m-%d")
@@ -405,6 +447,12 @@ class DashboardStore:
         notify_employee: bool | None = None,
         notify_manager: bool | None = None,
         recipients_value: str | None = None,
+        smtp_from_email: str | None = None,
+        smtp_host: str | None = None,
+        smtp_port: str | None = None,
+        smtp_username: str | None = None,
+        smtp_password: str | None = None,
+        smtp_use_tls: bool | None = None,
     ) -> None:
         with self._lock:
             if enabled is not None:
@@ -415,6 +463,19 @@ class DashboardStore:
                 self._notifications["notify_manager"] = notify_manager
             if recipients_value is not None:
                 self._notifications["recipients_value"] = recipients_value
+            smtp_config = self._notifications["smtp"]
+            if smtp_from_email is not None:
+                smtp_config["from_email"] = smtp_from_email.strip()
+            if smtp_host is not None:
+                smtp_config["host"] = smtp_host.strip()
+            if smtp_port is not None:
+                smtp_config["port"] = str(smtp_port).strip()
+            if smtp_username is not None:
+                smtp_config["username"] = smtp_username.strip()
+            if smtp_password is not None:
+                smtp_config["password"] = smtp_password
+            if smtp_use_tls is not None:
+                smtp_config["use_tls"] = bool(smtp_use_tls)
 
     def retry_sync_run(self, index: int) -> Dict:
         with self._lock:

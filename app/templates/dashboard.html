@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>UPS Sync Dashboard</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='20260714p') }}">
 </head>
 <body>
 <div class="page-shell page-shell-ups">
@@ -112,6 +112,7 @@
                 <button id="loadBtn" class="btn btn-load">{{ state.filters.load_label }}</button>
                 <button id="syncAllBtn" class="btn btn-green"><i class="fa-solid fa-arrows-rotate"></i> Sync All</button>
                 <button id="syncSelectedBtn" class="btn btn-outline"><i class="fa-solid fa-arrows-rotate"></i> Sync Selected</button>
+                <button id="emailTemplateBtn" class="btn btn-purple"><i class="fa-solid fa-envelope"></i> Email Template</button>
                 <a class="btn btn-blue export-btn" href="{{ url_for('dashboard.api_export') }}" aria-label="Export report">Export Report</a>
             </div>
         </div>
@@ -161,7 +162,11 @@
         </div>
         <p id="matrixLoading" class="matrix-loading" aria-live="polite">Loading more employees...</p>
 
-        <p id="matrixFoot" class="matrix-foot">Showing {{ state.employee_loaded }} of {{ state.employee_visible }} employees</p>
+        <div class="matrix-pagination">
+            <button id="matrixPrevBtn" class="btn btn-small" type="button" disabled>&lt; Previous</button>
+            <span id="matrixPageInfo" class="matrix-page-info">Page 1 of 1</span>
+            <button id="matrixNextBtn" class="btn btn-small" type="button">Next &gt;</button>
+        </div>
     </section>
 
     <section class="card notifications-card">
@@ -187,12 +192,6 @@
                 <p class="notification-help">{{ state.notifications.notify_manager_help }}</p>
             </div>
             <button id="notifyManagerBtn" class="toggle-switch {% if state.notifications.notify_manager %}is-on{% endif %}" aria-label="Toggle manager notifications"></button>
-        </div>
-
-        <div class="recipients-box">
-            <div class="recipients-label">{{ state.notifications.recipients_label }}</div>
-            <div class="recipients-value">{{ state.notifications.recipients_value }}</div>
-            <div class="recipients-help">{{ state.notifications.recipients_help }}</div>
         </div>
     </section>
 
@@ -229,8 +228,25 @@
     </section>
 
     <div id="toastArea" class="toast-area" aria-live="polite"></div>
+
+    <div id="emailSentModal" class="mail-modal" hidden>
+        <div class="mail-modal-backdrop" data-mail-close></div>
+        <section class="mail-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="emailModalTitle">
+            <button class="mail-modal-close" type="button" aria-label="Close email notification popup" data-mail-close>
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="mail-preview-card">
+                <p class="mail-preview-title">Mail Content</p>
+                <div id="emailModalTemplateBody" class="mail-template-body"></div>
+            </div>
+
+            <div class="mail-modal-actions">
+                <button class="btn btn-green" type="button" data-mail-close>Close</button>
+            </div>
+        </section>
+    </div>
 </div>
 <script id="dashboard-state" type="application/json">{{ state | tojson }}</script>
-<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js', v='20260714p') }}"></script>
 </body>
 </html>

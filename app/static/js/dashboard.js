@@ -26,6 +26,10 @@
   const notificationsStatusLabel = document.getElementById("notificationsStatusLabel");
   const notificationRows = Array.from(document.querySelectorAll(".notification-row"));
   const recipientsBox = document.querySelector(".recipients-box");
+  const testConnectionBtn = document.getElementById("testConnectionBtn");
+  const emailSentModal = document.getElementById("emailSentModal");
+  const emailModalTemplateBody = document.getElementById("emailModalTemplateBody");
+  const emailTemplateBtn = document.getElementById("emailTemplateBtn");
   const weekNav = document.getElementById("weekNav");
   const weekPrev = document.getElementById("weekPrev");
   const weekNext = document.getElementById("weekNext");
@@ -33,6 +37,9 @@
   const modePills = Array.from(document.querySelectorAll(".mode-pill"));
   const dayHeaders = Array.from(document.querySelectorAll(".day-col"));
   const compactQuery = window.matchMedia("(max-width: 1040px)");
+  const matrixPrevBtn = document.getElementById("matrixPrevBtn");
+  const matrixNextBtn = document.getElementById("matrixNextBtn");
+  const matrixPageInfo = document.getElementById("matrixPageInfo");
 
   let weekStart = 0;
   const weekSize = 7;
@@ -41,6 +48,22 @@
   let totalVisibleEmployees = state.employee_visible || loadedEmployees;
   let isLoadingEmployees = false;
   let hasMoreEmployees = loadedEmployees < totalVisibleEmployees;
+  let lastEmailNotification = null;
+  let currentPage = 1;
+  const employeesPerPage = pageSize;
+
+  const sampleEmailData = {
+    show_popup: true,
+    notifications_enabled: true,
+    delivery_status: "simulated",
+    from_email: "Admin@ups.com",
+    to_recipients: ["EMP-002"],
+    cc_recipients: ["john.smith@ups.com"],
+    message_body: "Hi EMP-002,\nYour leave record has been synchronized with ITAS.\n\nThanks,\nAdmin",
+    discrepancies: [
+      { employee_id: "EMP-002", date: "2026-08-18", issue: "leave_type_mismatch", solution: "Update leave type in E-Leave or ITAS to match the correct record." },
+    ]
+  };
 
   function rowChecks() {
     return Array.from(document.querySelectorAll(".row-check"));
@@ -62,11 +85,20 @@
     );
   }
 
+  function normalizeSearchValue(rawValue) {
+    const value = (rawValue || "").trim();
+    const match = value.match(/^(.+?)\s*\((EMP-\d+)\)$/i);
+    if (!match) {
+      return value;
+    }
+    return match[2].toUpperCase();
+  }
+
   function currentFilterParams() {
     return {
       year: yearSelect?.value || state.year,
       month_value: monthSelect?.value || state.month_value,
-      search: searchInput?.value || "",
+      search: normalizeSearchValue(searchInput?.value || ""),
       environment: getCurrentEnvironment(),
     };
   }
@@ -101,6 +133,89 @@
     window.setTimeout(() => box.remove(), 5500);
   }
 
+  function closeEmailModal() {
+    if (!emailSentModal) {
+      return;
+    }
+    emailSentModal.hidden = true;
+  }
+
+  function renderMailContent(notification) {
+    const from = escapeHtml(notification.from_email || "Admin@ups.com");
+    const toList = notification.to_recipients || [];
+    const to = escapeHtml(toList.join(", ") || "Employee");
+    const cc = escapeHtml((notification.cc_recipients || []).join(", ") || "Manager");
+    
+    // Get mismatch date from discrepancies for the employee
+    const discrepancies = notification.discrepancies || [];
+    const mismatchDate = discrepancies.length > 0 ? escapeHtml(discrepancies[0].date) : "N/A";
+    
+    // Build message with employee ID after Hi
+    const employeeId = discrepancies.length > 0 ? discrepancies[0].employee_id : (toList.length > 0 ? toList[0] : "Employee");
+    const body = escapeHtml(
+      `Hi ${employeeId},\nYour leave record has been synchronized with ITAS.\n\nThanks,\nAdmin`
+    );
+
+    const mailStatus = notification.notifications_enabled === false
+      ? '<span class="mail-status mail-status-disabled">Mail Not Sent (Notifications Disabled)</span>'
+      : notification.delivery_status === "sent" || notification.delivery_status === "simulated"
+        ? '<span class="mail-status mail-status-sent">Mail Sent</span>'
+        : '<span class="mail-status mail-status-pending">Mail Pending</span>';
+
+    let mismatchHtml = "";
+    if (discrepancies.length > 0) {
+      const rows = discrepancies.map((d) => {
+        return `<tr><td>${escapeHtml(d.employee_id)}</td><td>${escapeHtml(d.date)}</td><td>${escapeHtml(d.issue)}</td><td>${escapeHtml(d.solution || "")}</td></tr>`;
+      }).join("");
+      
+      mismatchHtml = `
+        <div class="mail-template-line mail-mismatch-section">
+          <span class="mail-template-label">Mismatch Details:</span>
+          <table class="mismatch-table">
+            <thead><tr><th>Employee</th><th>Date</th><th>Issue</th><th>Solution</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="mail-template-line">${mailStatus}</div>
+      <div class="mail-template-line"><span class="mail-template-label">From:</span> ${from}</div>
+      <div class="mail-template-line"><span class="mail-template-label">To:</span> ${to}</div>
+      <div class="mail-template-line"><span class="mail-template-label">CC:</span> ${cc}</div>
+      <div class="mail-template-line"><span class="mail-template-label">Mismatch Date:</span> ${mismatchDate}</div>
+      ${mismatchHtml}
+      <div class="mail-template-line mail-template-message">${body}</div>
+    `;
+  }
+
+  function openEmailModal(notification) {
+    if (!emailSentModal || !notification?.show_popup) {
+      return;
+    }
+
+    emailModalTemplateBody.innerHTML = renderMailContent(notification);
+    emailSentModal.hidden = false;
+  }
+
+  function handleEmailNotification(notification) {
+    if (!notification?.show_popup) {
+      return;
+    }
+    lastEmailNotification = notification;
+    const recipientWord = notification.recipient_count === 1 ? "recipient" : "recipients";
+    if (notification.delivery_status === "sent" || notification.delivery_status === "simulated") {
+      pushToast("Email sent", `Update sent to ${notification.recipient_count} ${recipientWord}.`);
+    } else if (notification.delivery_status === "prepared") {
+      pushToast("Email template ready", notification.delivery_message || "Complete SMTP configuration to send the update.");
+    } else if (notification.delivery_status === "disabled") {
+      pushToast("Notifications disabled", "Enable notifications to send email.");
+    } else {
+      pushToast("Email delivery failed", notification.delivery_message || "Unable to send the sync email.");
+    }
+  }
+
   function getEmployeeIdFromRowCheck(check) {
     return check.closest("tr")?.dataset.employeeId || "";
   }
@@ -115,10 +230,24 @@
   }
 
   function updateMatrixFoot() {
-    if (!matrixFoot) {
-      return;
+    const totalPages = Math.ceil(totalVisibleEmployees / employeesPerPage);
+    
+    if (matrixFoot) {
+      const start = (currentPage - 1) * employeesPerPage + 1;
+      const end = Math.min(currentPage * employeesPerPage, totalVisibleEmployees);
+      matrixFoot.textContent = `Showing ${start}-${end} of ${totalVisibleEmployees} employees`;
     }
-    matrixFoot.textContent = `Showing ${loadedEmployees} of ${totalVisibleEmployees} employees`;
+    
+    // Update pagination buttons
+    if (matrixPageInfo) {
+      matrixPageInfo.textContent = `Page ${currentPage} of ${totalPages || 1}`;
+    }
+    if (matrixPrevBtn) {
+      matrixPrevBtn.disabled = currentPage <= 1;
+    }
+    if (matrixNextBtn) {
+      matrixNextBtn.disabled = currentPage >= totalPages;
+    }
   }
 
   function setMatrixLoading(active) {
@@ -205,6 +334,37 @@
     });
 
     return row;
+  }
+
+  async function loadEmployeePage(page) {
+    if (isLoadingEmployees || !matrixBody) {
+      return;
+    }
+    isLoadingEmployees = true;
+    setMatrixLoading(true);
+    try {
+      const offset = (page - 1) * employeesPerPage;
+      const response = await postJson("/api/employees/page", {
+        offset: offset,
+        limit: employeesPerPage,
+        search_term: state.search_term || "",
+      });
+      matrixBody.innerHTML = "";
+      const rows = response.employees || [];
+      rows.forEach((employee) => matrixBody.appendChild(createEmployeeRow(employee)));
+      totalVisibleEmployees = response.total ?? totalVisibleEmployees;
+      currentPage = page;
+      selected.clear();
+      updateSelectAllState();
+      syncSelectedButtonState();
+      updateMatrixFoot();
+      applyWeekVisibility();
+    } catch (error) {
+      pushToast("Loading failed", "Unable to load employees.");
+    } finally {
+      isLoadingEmployees = false;
+      setMatrixLoading(false);
+    }
   }
 
   async function loadMoreEmployees() {
@@ -358,7 +518,8 @@
   });
 
   searchInput?.addEventListener("change", () => {
-    const value = (searchInput.value || "").trim();
+    const value = normalizeSearchValue(searchInput.value || "");
+    searchInput.value = value;
     if (value) {
       setLocationFromFilters(currentFilterParams());
     }
@@ -393,19 +554,30 @@
       const response = await postJson("/api/sync/all");
       renderHistory(response.state);
       pushToast("Sync completed", response.message);
+      handleEmailNotification(response.email_notification);
     } catch (error) {
       pushToast("Sync failed", "Unable to complete sync-all request.");
     }
   });
 
   syncSelectedBtn?.addEventListener("click", async () => {
+    if (!selected.size) {
+      pushToast("No employees selected", "Select at least one employee before syncing.");
+      return;
+    }
     try {
       const response = await postJson("/api/sync/selected", { employee_ids: Array.from(selected) });
       renderHistory(response.state);
       pushToast("Sync selected completed", `${response.result.synced_records} records updated.`);
+      handleEmailNotification(response.email_notification);
     } catch (error) {
       pushToast("Sync failed", "Unable to complete selected sync request.");
     }
+  });
+
+  emailTemplateBtn?.addEventListener("click", () => {
+    const dataToShow = lastEmailNotification || sampleEmailData;
+    openEmailModal(dataToShow);
   });
 
   scheduleSaveBtn?.addEventListener("click", async () => {
@@ -496,7 +668,27 @@
 
   compactQuery.addEventListener("change", applyWeekVisibility);
 
-  matrixWrap?.addEventListener("scroll", handleMatrixScroll);
+  matrixPrevBtn?.addEventListener("click", () => {
+    if (currentPage > 1) {
+      loadEmployeePage(currentPage - 1);
+    }
+  });
+
+  matrixNextBtn?.addEventListener("click", () => {
+    const totalPages = Math.ceil(totalVisibleEmployees / employeesPerPage);
+    if (currentPage < totalPages) {
+      loadEmployeePage(currentPage + 1);
+    }
+  });
+
+  document.querySelectorAll("[data-mail-close]").forEach((node) => {
+    node.addEventListener("click", closeEmailModal);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeEmailModal();
+    }
+  });
 
   applyNotificationsState(notificationsEnabledBtn?.classList.contains("is-on"));
   updateSelectAllState();

@@ -6,6 +6,7 @@ import csv
 from flask import (
     Blueprint,
     jsonify,
+    make_response,
     redirect,
     render_template,
     request,
@@ -31,7 +32,11 @@ def index():
 def dashboard():
     _apply_dashboard_filters(request.args)
     state = store.get_state()
-    return render_template("dashboard.html", state=state)
+    response = make_response(render_template("dashboard.html", state=state))
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
 
 
 @dashboard_bp.get("/api/dashboard-state")
@@ -86,6 +91,12 @@ def api_notifications_update():
         notify_employee=payload.get("notify_employee"),
         notify_manager=payload.get("notify_manager"),
         recipients_value=payload.get("recipients_value"),
+        smtp_from_email=payload.get("smtp_from_email"),
+        smtp_host=payload.get("smtp_host"),
+        smtp_port=payload.get("smtp_port"),
+        smtp_username=payload.get("smtp_username"),
+        smtp_password=payload.get("smtp_password"),
+        smtp_use_tls=payload.get("smtp_use_tls"),
     )
     return jsonify({"ok": True, "state": store.get_state()})
 
@@ -185,12 +196,13 @@ def api_database_reconnect():
 @dashboard_bp.get("/api/export")
 def api_export():
     state = store.get_state()
+    month_label = state.get("month_label", "")
     output = StringIO()
     writer = csv.writer(output)
-    writer.writerow(["Employee ID", "Employee Name", "Leave Days (Month)"])
+    writer.writerow(["Employee ID", "Employee Name", "Leave Days", "Month"])
     for employee in state["employees"]:
         days = ",".join(str(day) for day in employee["leave_days"])
-        writer.writerow([employee["employee_id"], employee["name"], days])
+        writer.writerow([employee["employee_id"], employee["name"], days, month_label])
 
     mem = BytesIO(output.getvalue().encode("utf-8"))
     return send_file(
@@ -214,6 +226,11 @@ def _apply_dashboard_filters(source) -> None:
     elif month_value and isinstance(month_value, str) and len(month_value) == 7:
         store.set_month(month_value)
 
-    search_term = source.get("search") or source.get("search_term")
+    if "search" in source:
+        search_term = source.get("search")
+    elif "search_term" in source:
+        search_term = source.get("search_term")
+    else:
+        search_term = None
     if search_term is not None:
         store.set_search_term(search_term)
