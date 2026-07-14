@@ -434,6 +434,8 @@ body {
 }
 
 .matrix-wrap {
+  overflow: hidden;
+  padding-right: 8px;
   border: 1px solid var(--border);
   border-radius: 12px;
 }
@@ -476,6 +478,11 @@ body {
   padding: 10px 8px;
   text-align: center;
   min-width: 0;
+}
+
+.leave-matrix th:last-child,
+.leave-matrix td:last-child {
+  padding-right: 28px;
 }
 
 .leave-matrix th {
